@@ -1,0 +1,6 @@
+{
+  "name": "Bog‘ Ustasi AI",
+  "description": "Mevali daraxtlarni butash va payvandlash bo‘yicha aqlli yordamchi — AI tahlil, butash maslahati, payvandlash yo‘riqnomasi, bog‘ boshqaruvi va eslatmalar.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
