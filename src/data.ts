@@ -305,25 +305,53 @@ export function formatFutureDateLabel(daysAhead: number): string {
   return `${d.getDate()} ${months[d.getMonth()]}`;
 }
 
+async function compressImageDataUrl(
+  dataUrl: string,
+  maxSide = 1280,
+  quality = 0.82,
+): Promise<{base64: string; mimeType: string}> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const {width, height} = img;
+      const scale = Math.min(1, maxSide / Math.max(width || 1, height || 1));
+      const targetW = Math.max(1, Math.round(width * scale));
+      const targetH = Math.max(1, Math.round(height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,/.exec(dataUrl);
+        resolve({base64: dataUrl, mimeType: match ? match[1] : 'image/jpeg'});
+        return;
+      }
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      resolve({
+        base64: canvas.toDataURL('image/jpeg', quality),
+        mimeType: 'image/jpeg',
+      });
+    };
+    img.onerror = () => {
+      const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,/.exec(dataUrl);
+      resolve({base64: dataUrl, mimeType: match ? match[1] : 'image/jpeg'});
+    };
+    img.src = dataUrl;
+  });
+}
+
 export async function urlToBase64(imageUrl: string): Promise<{base64: string; mimeType: string}> {
   if (imageUrl.startsWith('data:')) {
-    const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(imageUrl);
-    return {
-      mimeType: match ? match[1] : 'image/jpeg',
-      base64: imageUrl,
-    };
+    return compressImageDataUrl(imageUrl);
   }
   const resp = await fetch(imageUrl);
   const blob = await resp.blob();
-  return new Promise((resolve, reject) => {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onloadend = () => {
-      resolve({
-        base64: String(reader.result || ''),
-        mimeType: blob.type || 'image/jpeg',
-      });
-    };
+    reader.onloadend = () => resolve(String(reader.result || ''));
     reader.onerror = () => reject(new Error('Rasmni o‘qishda xatolik'));
     reader.readAsDataURL(blob);
   });
+  return compressImageDataUrl(dataUrl);
 }
